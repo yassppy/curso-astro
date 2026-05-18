@@ -1,0 +1,84 @@
+---
+import BlogCard from "./BlogCard.astro";
+import type { Props as BlogCardProps } from "./BlogCard.astro";
+
+type Article = Omit<BlogCardProps, "href"> & {
+    slug: string;
+    href?: string;
+    year?: string;
+};
+
+interface Props {
+    title: string;
+    articles: Article[];
+    href?: string;
+    /** Used by client-side JS to filter/show-hide this section */
+    filterKey?: string;
+}
+
+const { title, articles, href = "#", filterKey } = Astro.props;
+
+const headingId = `cat-${title.toLowerCase().replace(/\s+/g, "-")}`;
+---
+
+<section
+    class="mb-10"
+    data-category-key={filterKey}
+    aria-labelledby={headingId}
+>
+    <!-- ── Category heading with chevron ────────────── -->
+    <a
+        href={href}
+        class="inline-flex items-center gap-0.5 mb-4 group"
+        aria-label={`Ver todos los artículos de ${title}`}
+    >
+        <h2
+            id={headingId}
+            class="font-display font-bold text-[18px] text-on-surface group-hover:text-secondary transition-colors"
+        >
+            {title}
+        </h2>
+        <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="text-on-surface group-hover:text-secondary transition-colors"
+            aria-hidden="true"
+        >
+            <polyline points="9,18 15,12 9,6"></polyline>
+        </svg>
+    </a>
+
+    <!--
+    Horizontally scrollable row of cards.
+    The -mx-4 px-4 trick lets cards scroll edge-to-edge on mobile
+    while preserving the page's standard gutter.
+  -->
+    <div
+        class="flex gap-4 overflow-x-auto -mx-4 px-4 pb-2 scrollbar-hide"
+        role="list"
+        aria-label={`Artículos de ${title}`}
+    >
+        {
+            articles.map((article) => (
+                <div role="listitem">
+                    <BlogCard
+                        title={article.title}
+                        author={article.author}
+                        authorType={article.authorType}
+                        timeAgo={article.timeAgo}
+                        likes={article.likes}
+                        image={article.image}
+                        href={article.href}
+                        year={article.year}
+                    />
+                </div>
+            ))
+        }
+    </div>
+</section>

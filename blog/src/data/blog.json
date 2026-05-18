@@ -1,0 +1,28 @@
+{
+  "categories": [
+    {
+      "id": "desarrollo_web",
+      "title": "Desarollo web",
+      "filterKey": "desarrollo_web",
+      "href": "/desarrollo_web"
+    },
+    {
+      "id": "prompts",
+      "title": "Ingeniería de Prompt",
+      "filterKey": "prompts",
+      "href": "/prompts"
+    },
+    {
+      "id": "claude_code",
+      "title": "Claude Code",
+      "filterKey": "claude_code",
+      "href": "/claude_code"
+    },
+    {
+      "id": "figma",
+      "title": "Figma",
+      "filterKey": "figma",
+      "href": "/figma"
+    }
+  ]
+}

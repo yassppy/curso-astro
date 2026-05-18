@@ -1,0 +1,38 @@
+---
+interface Props {
+  id?:          string;
+  placeholder?: string;
+}
+
+const {
+  id          = "search-input",
+  placeholder = "Buscar artículos...",
+} = Astro.props;
+---
+
+<div class="relative">
+  <!-- Magnifier icon -->
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    class="absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
+    aria-hidden="true"
+  >
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+
+  <input
+    type="search"
+    id={id}
+    placeholder={placeholder}
+    autocomplete="off"
+    class="w-full pl-10 pr-4 py-3 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-on-surface transition-colors"
+    aria-label={placeholder}
+  />
+</div>

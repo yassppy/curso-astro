@@ -1,0 +1,150 @@
+---
+/**
+ * CodeBlock — syntax-highlighted code block powered by Astro's built-in
+ * Shiki integration. Supports any language Shiki recognises (sql, python,
+ * javascript, typescript, bash, json, css, html, …).
+ * Plain text with no highlighting → lang="text"
+ */
+import { Code } from "astro:components";
+
+interface Props {
+    /** Language identifier as it appears in Shiki (case-insensitive). */
+    language: string;
+    /** Plain-text source code. Shiki highlights it at build time. */
+    code: string;
+}
+
+const { language, code } = Astro.props;
+
+// Normalise to lowercase so "SQL" and "sql" both work
+const lang = language.toLowerCase();
+
+// Languages Shiki supports — fallback to "text" for unknowns to avoid
+// a build-time error when an unsupported id is used.
+const KNOWN_LANGS = [
+    "sql",
+    "python",
+    "javascript",
+    "js",
+    "typescript",
+    "ts",
+    "bash",
+    "sh",
+    "shell",
+    "json",
+    "jsonc",
+    "css",
+    "html",
+    "markdown",
+    "md",
+    "yaml",
+    "yml",
+    "toml",
+    "rust",
+    "go",
+    "java",
+    "kotlin",
+    "swift",
+    "c",
+    "cpp",
+    "csharp",
+    "php",
+    "ruby",
+    "r",
+    "scala",
+    "dart",
+    "graphql",
+    "dockerfile",
+    "nginx",
+    "text",
+    "plaintext",
+];
+const safeLang = KNOWN_LANGS.includes(lang) ? lang : "text";
+---
+
+<figure class="code-block rounded-lg overflow-hidden my-6" data-code={code}>
+    <!-- ── Header bar ────────────────────────────────── -->
+    <div class="flex items-center justify-between px-4 py-2.5 bg-[#1f2937]">
+        <span
+            class="font-mono text-xs font-medium text-[#60a5fa] uppercase tracking-wider"
+        >
+            {language}
+        </span>
+        <button
+            type="button"
+            class="copy-code-btn flex items-center gap-1.5 text-[#9ca3af] hover:text-white text-xs font-medium transition-colors"
+            aria-label={`Copiar código ${language}`}
+        >
+            <svg
+                class="copy-icon"
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+            >
+                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                <path
+                    d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+                ></path>
+            </svg>
+            <span class="copy-label">Copiar</span>
+        </button>
+    </div>
+
+    <!-- ── Code area (Shiki renders the highlighted <pre>) ─── -->
+    <div class="bg-[#0d1117] overflow-x-auto code-area">
+        <Code code={code} lang={safeLang} theme="github-dark" />
+    </div>
+</figure>
+
+<style>
+    /*
+   * Shiki injects background-color and padding via inline styles on <pre>.
+   * We override them so our container controls the look consistently.
+   */
+    .code-area :global(.astro-code) {
+        background-color: transparent !important;
+        padding: 1rem 1.25rem;
+        margin: 0;
+        font-family: inherit; /* inherit JetBrains Mono from body */
+        font-size: 0.875rem; /* text-sm */
+        line-height: 1.6;
+    }
+</style>
+
+<script>
+    // Bind copy-to-clipboard for every code block on the page.
+    // Astro deduplicates this script, so it runs once per page load.
+    document.querySelectorAll<HTMLElement>(".code-block").forEach((figure) => {
+        const btn = figure.querySelector<HTMLButtonElement>(".copy-code-btn");
+        const label = btn?.querySelector<HTMLElement>(".copy-label");
+        const icon = btn?.querySelector<SVGElement>(".copy-icon");
+
+        btn?.addEventListener("click", async () => {
+            const text = figure.dataset.code ?? "";
+            try {
+                await navigator.clipboard.writeText(text);
+
+                if (label) label.textContent = "Copiado";
+                if (icon)
+                    icon.innerHTML =
+                        '<polyline points="20,6 9,17 4,12"></polyline>';
+
+                setTimeout(() => {
+                    if (label) label.textContent = "Copiar";
+                    if (icon)
+                        icon.innerHTML =
+                            '<rect x="9" y="9" width="13" height="13" rx="2"/>' +
+                            '<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>';
+                }, 2000);
+            } catch {
+                /* Clipboard API unavailable (non-HTTPS or permissions denied) */
+            }
+        });
+    });
+</script>

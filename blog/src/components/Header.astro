@@ -1,0 +1,730 @@
+---
+interface Props {
+  activeNav?: string;
+}
+
+const { activeNav = "inicio" } = Astro.props;
+import blogData from "../data/blog.json";
+
+const MAX_VISIBLE_CATEGORIES = 2;
+const MAX_DESKTOP_VISIBLE = 3;
+
+const navItems = [
+  { href: "/", label: "Inicio", id: "inicio", icon: "home" },
+  ...blogData.categories.map((cat) => ({
+    href: cat.href,
+    label: cat.title,
+    id: cat.id,
+    icon: cat.id === "desarrollo_web" || cat.id === "ia" ? "code" : cat.id === "prompts" ? "terminal" : "folder",
+  })),
+];
+
+const mainItem = navItems[0]; // Inicio
+const categoryItems = navItems.slice(1);
+const visibleCategories = categoryItems.slice(0, MAX_VISIBLE_CATEGORIES);
+const hiddenCategories = categoryItems.slice(MAX_VISIBLE_CATEGORIES);
+const hasMore = hiddenCategories.length > 0;
+
+// Desktop splits
+const desktopVisible = navItems.slice(0, MAX_DESKTOP_VISIBLE + 1); // +1 for Inicio
+const desktopHidden = navItems.slice(MAX_DESKTOP_VISIBLE + 1);
+const desktopHasMore = desktopHidden.length > 0;
+---
+
+<header class="sticky top-0 z-50 bg-surface-container-lowest border-b border-outline-variant">
+  <div class="flex items-center justify-between px-4 h-14 max-w-screen-lg mx-auto">
+
+    <!-- ── Logo ─────────────────────────────────────── -->
+    <a
+      href="/"
+      class="flex items-center gap-2 font-display font-bold text-[15px] text-on-surface hover:opacity-75 transition-opacity z-[70]"
+      aria-label="yassppyBlog — ir al inicio"
+    >
+      <!-- Code-brackets icon  -->
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <polyline points="16,18 22,12 16,6" />
+        <polyline points="8,6 2,12 8,18" />
+      </svg>
+      yassppyBlog
+    </a>
+
+    <!-- ── Desktop navigation ────────────────────────── -->
+    <nav class="hidden md:flex items-center gap-1" aria-label="Navegación principal">
+      {desktopVisible.map((item) => (
+        <a
+          href={item.href}
+          class={`desktop-nav-link ${
+            activeNav === item.id ? "desktop-nav-link--active" : ""
+          }`}
+          aria-current={activeNav === item.id ? "page" : undefined}
+        >
+          {item.label}
+        </a>
+      ))}
+
+      {desktopHasMore && (
+        <div class="relative" id="desktop-more-wrapper">
+          <button
+            type="button"
+            id="desktop-more-btn"
+            class={`desktop-nav-link desktop-more-trigger ${
+              desktopHidden.some((i) => activeNav === i.id) ? "desktop-nav-link--active" : ""
+            }`}
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
+            Más
+            <svg class="desktop-more-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <polyline points="6,9 12,15 18,9" />
+            </svg>
+          </button>
+          <div id="desktop-more-dropdown" class="desktop-dropdown" data-closed>
+            {desktopHidden.map((item) => (
+              <a
+                href={item.href}
+                class={`desktop-dropdown__item ${
+                  activeNav === item.id ? "desktop-dropdown__item--active" : ""
+                }`}
+                aria-current={activeNav === item.id ? "page" : undefined}
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </nav>
+
+    <!-- ── Mobile hamburger ──────────────────────────── -->
+    <button
+      id="hamburger-btn"
+      type="button"
+      class="md:hidden relative w-10 h-10 flex items-center justify-center -mr-1 rounded-xl text-on-surface-variant hover:bg-surface-container transition-colors z-[70]"
+      aria-label="Abrir menú de navegación"
+      aria-expanded="false"
+      aria-controls="mobile-menu-overlay"
+    >
+      <div class="hamburger-lines" aria-hidden="true">
+        <span class="hamburger-line hamburger-line--1"></span>
+        <span class="hamburger-line hamburger-line--2"></span>
+        <span class="hamburger-line hamburger-line--3"></span>
+      </div>
+    </button>
+
+  </div>
+</header>
+
+<!-- ── Mobile Full-Screen Overlay Menu ───────────────── -->
+<div
+  id="mobile-menu-overlay"
+  class="mobile-overlay md:hidden"
+  aria-hidden="true"
+>
+  <!-- Backdrop -->
+  <div class="mobile-overlay__backdrop" id="mobile-backdrop"></div>
+
+  <!-- Menu Panel -->
+  <div class="mobile-overlay__panel">
+    <!-- Scrollable content -->
+    <div class="mobile-overlay__content">
+
+      <!-- ── Navigation Section ──────────────────── -->
+      <nav aria-label="Navegación móvil">
+        <!-- Inicio link -->
+        <a
+          href={mainItem.href}
+          class={`mobile-nav-item mobile-nav-item--anim ${
+            activeNav === mainItem.id ? "mobile-nav-item--active" : ""
+          }`}
+          aria-current={activeNav === mainItem.id ? "page" : undefined}
+          style="--anim-order: 0"
+        >
+          <span class="mobile-nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <polyline points="9,22 9,12 15,12 15,22" />
+            </svg>
+          </span>
+          <span class="mobile-nav-label">{mainItem.label}</span>
+          <svg class="mobile-nav-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9,6 15,12 9,18" />
+          </svg>
+        </a>
+
+        <!-- ── Categorías heading ────────────────── -->
+        <div class="mobile-section-label" style="--anim-order: 1">
+          <span class="mobile-section-label__text">Categorías</span>
+          <span class="mobile-section-label__line"></span>
+        </div>
+
+        <!-- Visible categories -->
+        {visibleCategories.map((item, i) => (
+          <a
+            href={item.href}
+            class={`mobile-nav-item mobile-nav-item--anim ${
+              activeNav === item.id ? "mobile-nav-item--active" : ""
+            }`}
+            aria-current={activeNav === item.id ? "page" : undefined}
+            style={`--anim-order: ${i + 2}`}
+          >
+            <span class="mobile-nav-icon">
+              {item.icon === "code" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="16,18 22,12 16,6" />
+                  <polyline points="8,6 2,12 8,18" />
+                </svg>
+              )}
+              {item.icon === "terminal" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="4,17 10,11 4,5" />
+                  <line x1="12" y1="19" x2="20" y2="19" />
+                </svg>
+              )}
+              {item.icon === "folder" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                </svg>
+              )}
+            </span>
+            <span class="mobile-nav-label">{item.label}</span>
+            <svg class="mobile-nav-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9,6 15,12 9,18" />
+            </svg>
+          </a>
+        ))}
+
+        <!-- "Ver más" expandable section -->
+        {hasMore && (
+          <div class="mobile-nav-item--anim" style={`--anim-order: ${visibleCategories.length + 2}`}>
+            <button
+              type="button"
+              id="see-more-btn"
+              class="mobile-see-more-btn"
+              aria-expanded="false"
+            >
+              <span class="mobile-nav-icon mobile-nav-icon--accent">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="16" />
+                  <line x1="8" y1="12" x2="16" y2="12" />
+                </svg>
+              </span>
+              <span class="mobile-nav-label">Ver más categorías</span>
+              <svg id="see-more-chevron" class="mobile-see-more-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6,9 12,15 18,9" />
+              </svg>
+            </button>
+            <div id="see-more-list" class="mobile-see-more-list" data-collapsed>
+              {hiddenCategories.map((item) => (
+                <a
+                  href={item.href}
+                  class={`mobile-nav-item mobile-nav-subitem ${
+                    activeNav === item.id ? "mobile-nav-item--active" : ""
+                  }`}
+                  aria-current={activeNav === item.id ? "page" : undefined}
+                >
+                  <span class="mobile-nav-icon">
+                    {item.icon === "code" && (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="16,18 22,12 16,6" />
+                        <polyline points="8,6 2,12 8,18" />
+                      </svg>
+                    )}
+                    {item.icon === "terminal" && (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="4,17 10,11 4,5" />
+                        <line x1="12" y1="19" x2="20" y2="19" />
+                      </svg>
+                    )}
+                    {item.icon === "folder" && (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                      </svg>
+                    )}
+                  </span>
+                  <span class="mobile-nav-label">{item.label}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+      </nav>
+
+      <!-- ── Bottom branding ─────────────────────── -->
+      <div class="mobile-overlay__footer mobile-nav-item--anim" style={`--anim-order: ${navItems.length + 2}`}>
+        <div class="mobile-footer-brand">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="text-on-surface-variant">
+            <polyline points="16,18 22,12 16,6" />
+            <polyline points="8,6 2,12 8,18" />
+          </svg>
+          <div>
+            <p class="font-display font-bold text-sm text-on-surface">yassppyBlog</p>
+            <p class="text-[11px] text-on-surface-variant mt-0.5">Tech · IA · Código</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* ─────────────────────────────────────────────────
+     Desktop nav links & "Más" dropdown
+  ───────────────────────────────────────────────── */
+  .desktop-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    font-family: var(--font-display);
+    color: var(--color-on-surface-variant);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    cursor: pointer;
+    border: none;
+    background: none;
+  }
+  .desktop-nav-link:hover {
+    background: var(--color-surface-container-low);
+    color: var(--color-on-surface);
+  }
+  .desktop-nav-link:active {
+    transform: scale(0.96);
+  }
+  .desktop-nav-link--active {
+    background: var(--color-on-surface);
+    color: var(--color-surface-container-lowest) !important;
+    font-weight: 600;
+  }
+  .desktop-nav-link--active:hover {
+    opacity: 0.9;
+    background: var(--color-on-surface);
+  }
+
+  .desktop-more-chevron {
+    transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .desktop-more-trigger[aria-expanded="true"] .desktop-more-chevron {
+    transform: rotate(180deg);
+  }
+
+  .desktop-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 180px;
+    background: var(--color-surface-container-lowest);
+    border: 1px solid var(--color-outline-variant);
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.06);
+    z-index: 80;
+    overflow: hidden;
+    padding: 6px;
+    transform-origin: top right;
+    transition: opacity 0.2s cubic-bezier(0.4,0,0.2,1), transform 0.2s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .desktop-dropdown[data-closed] {
+    opacity: 0;
+    transform: scale(0.92) translateY(-6px);
+    pointer-events: none;
+  }
+  .desktop-dropdown:not([data-closed]) {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+
+  .desktop-dropdown__item {
+    display: block;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    font-family: var(--font-display);
+    color: var(--color-on-surface-variant);
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .desktop-dropdown__item:hover {
+    background: var(--color-surface-container-low);
+    color: var(--color-on-surface);
+  }
+  .desktop-dropdown__item--active {
+    background: var(--color-surface-container);
+    color: var(--color-on-surface);
+    font-weight: 600;
+  }
+
+  /* ─────────────────────────────────────────────────
+     Animated Hamburger → X
+  ───────────────────────────────────────────────── */
+  .hamburger-lines {
+    width: 18px;
+    height: 14px;
+    position: relative;
+  }
+  .hamburger-line {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background-color: currentColor;
+    border-radius: 2px;
+    transition: all 0.35s cubic-bezier(0.77, 0, 0.18, 1);
+  }
+  .hamburger-line--1 { top: 0; }
+  .hamburger-line--2 { top: 6px; }
+  .hamburger-line--3 { top: 12px; }
+
+  /* Open state */
+  :global(.menu-open) .hamburger-line--1 {
+    top: 6px;
+    transform: rotate(45deg);
+  }
+  :global(.menu-open) .hamburger-line--2 {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  :global(.menu-open) .hamburger-line--3 {
+    top: 6px;
+    transform: rotate(-45deg);
+  }
+
+  /* ─────────────────────────────────────────────────
+     Full-screen overlay
+  ───────────────────────────────────────────────── */
+  .mobile-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+  }
+  .mobile-overlay[aria-hidden="false"] {
+    pointer-events: auto;
+  }
+
+  /* Backdrop */
+  .mobile-overlay__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.25);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .mobile-overlay[aria-hidden="false"] .mobile-overlay__backdrop {
+    opacity: 1;
+  }
+
+  /* Panel that slides from right */
+  .mobile-overlay__panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 82%;
+    max-width: 340px;
+    height: 100%;
+    background: var(--color-surface-container-lowest);
+    box-shadow: -8px 0 40px rgba(0, 0, 0, 0.12);
+    transform: translateX(105%);
+    transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+    display: flex;
+    flex-direction: column;
+  }
+  .mobile-overlay[aria-hidden="false"] .mobile-overlay__panel {
+    transform: translateX(0);
+  }
+
+  .mobile-overlay__content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 80px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .mobile-overlay__content::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ─────────────────────────────────────────────────
+     Navigation items
+  ───────────────────────────────────────────────── */
+  .mobile-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    text-decoration: none;
+    color: var(--color-on-surface-variant);
+    transition: all 0.2s ease;
+    position: relative;
+  }
+  .mobile-nav-item:hover {
+    background: var(--color-surface-container-low);
+    color: var(--color-on-surface);
+  }
+  .mobile-nav-item:active {
+    transform: scale(0.97);
+    transition-duration: 0.08s;
+  }
+
+  .mobile-nav-item--active {
+    background: var(--color-surface-container);
+    color: var(--color-on-surface);
+    font-weight: 600;
+  }
+  .mobile-nav-item--active .mobile-nav-icon {
+    background: var(--color-on-surface);
+    color: var(--color-surface-container-lowest);
+  }
+
+  .mobile-nav-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--color-surface-container-high);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.25s ease;
+  }
+  .mobile-nav-icon--accent {
+    background: var(--color-surface-container);
+    color: var(--color-on-surface-variant);
+  }
+
+  .mobile-nav-label {
+    flex: 1;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  .mobile-nav-arrow {
+    opacity: 0.35;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    flex-shrink: 0;
+  }
+  .mobile-nav-item:hover .mobile-nav-arrow {
+    opacity: 0.7;
+    transform: translateX(2px);
+  }
+
+  /* ─────────────────────────────────────────────────
+     Section label "Categorías"
+  ───────────────────────────────────────────────── */
+  .mobile-section-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 16px 8px;
+  }
+  .mobile-section-label__text {
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-on-surface-variant);
+    white-space: nowrap;
+  }
+  .mobile-section-label__line {
+    flex: 1;
+    height: 1px;
+    background: var(--color-outline-variant);
+    opacity: 0.5;
+  }
+
+  /* ─────────────────────────────────────────────────
+     "Ver más" button and list
+  ───────────────────────────────────────────────── */
+  .mobile-see-more-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 16px;
+    border: none;
+    border-radius: 14px;
+    background: none;
+    cursor: pointer;
+    color: var(--color-on-surface-variant);
+    transition: all 0.2s ease;
+    font-family: var(--font-display);
+    text-align: left;
+  }
+  .mobile-see-more-btn:hover {
+    background: var(--color-surface-container-low);
+  }
+  .mobile-see-more-btn:active {
+    transform: scale(0.97);
+    transition-duration: 0.08s;
+  }
+
+  .mobile-see-more-chevron {
+    opacity: 0.4;
+    transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+    flex-shrink: 0;
+  }
+  .mobile-see-more-btn[aria-expanded="true"] .mobile-see-more-chevron {
+    transform: rotate(180deg);
+  }
+
+  .mobile-see-more-list {
+    overflow: hidden;
+    transition: max-height 0.4s cubic-bezier(0.32, 0.72, 0, 1),
+                opacity 0.3s ease;
+  }
+  .mobile-see-more-list[data-collapsed] {
+    max-height: 0;
+    opacity: 0;
+  }
+  .mobile-see-more-list:not([data-collapsed]) {
+    max-height: 400px;
+    opacity: 1;
+  }
+
+  .mobile-nav-subitem {
+    margin-left: 16px;
+    border-left: 2px solid var(--color-outline-variant);
+    border-radius: 0 14px 14px 0;
+    padding-left: 20px;
+  }
+  .mobile-nav-subitem .mobile-nav-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  /* ─────────────────────────────────────────────────
+     Staggered entrance animation
+  ───────────────────────────────────────────────── */
+  .mobile-nav-item--anim {
+    opacity: 0;
+    transform: translateX(24px);
+    transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+                transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+    transition-delay: calc(var(--anim-order, 0) * 0.06s + 0.15s);
+  }
+  .mobile-overlay[aria-hidden="false"] .mobile-nav-item--anim {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  /* Reset when closing */
+  .mobile-overlay[aria-hidden="true"] .mobile-nav-item--anim {
+    transition-delay: 0s;
+    transition-duration: 0.15s;
+  }
+
+  /* ─────────────────────────────────────────────────
+     Footer branding
+  ───────────────────────────────────────────────── */
+  .mobile-overlay__footer {
+    margin-top: auto;
+    padding-top: 24px;
+    border-top: 1px solid var(--color-outline-variant);
+    margin-left: 16px;
+    margin-right: 16px;
+    padding-bottom: 4px;
+  }
+  .mobile-footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0 8px;
+  }
+
+  /* ─────────────────────────────────────────────────
+     Prevent scroll when menu is open
+  ───────────────────────────────────────────────── */
+  :global(body.menu-open) {
+    overflow: hidden;
+  }
+</style>
+
+<script>
+  const btn = document.getElementById("hamburger-btn");
+  const overlay = document.getElementById("mobile-menu-overlay");
+  const backdrop = document.getElementById("mobile-backdrop");
+  const seeMoreBtn = document.getElementById("see-more-btn");
+  const seeMoreList = document.getElementById("see-more-list");
+
+  // Desktop "Más" dropdown
+  const deskBtn = document.getElementById("desktop-more-btn");
+  const deskDrop = document.getElementById("desktop-more-dropdown");
+
+  function openMenu() {
+    overlay?.setAttribute("aria-hidden", "false");
+    btn?.setAttribute("aria-expanded", "true");
+    document.body.classList.add("menu-open");
+  }
+
+  function closeMenu() {
+    overlay?.setAttribute("aria-hidden", "true");
+    btn?.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("menu-open");
+  }
+
+  btn?.addEventListener("click", () => {
+    const isOpen = overlay?.getAttribute("aria-hidden") === "false";
+    isOpen ? closeMenu() : openMenu();
+  });
+
+  backdrop?.addEventListener("click", closeMenu);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (overlay?.getAttribute("aria-hidden") === "false") closeMenu();
+      closeDeskDrop();
+    }
+  });
+
+  // Mobile "Ver más" toggle
+  seeMoreBtn?.addEventListener("click", () => {
+    const isExpanded = seeMoreBtn.getAttribute("aria-expanded") === "true";
+    seeMoreBtn.setAttribute("aria-expanded", String(!isExpanded));
+    if (isExpanded) {
+      seeMoreList?.setAttribute("data-collapsed", "");
+    } else {
+      seeMoreList?.removeAttribute("data-collapsed");
+    }
+  });
+
+  // Desktop "Más" dropdown logic
+  function openDeskDrop() {
+    deskDrop?.removeAttribute("data-closed");
+    deskBtn?.setAttribute("aria-expanded", "true");
+  }
+  function closeDeskDrop() {
+    deskDrop?.setAttribute("data-closed", "");
+    deskBtn?.setAttribute("aria-expanded", "false");
+  }
+  deskBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    deskDrop?.hasAttribute("data-closed") ? openDeskDrop() : closeDeskDrop();
+  });
+  document.addEventListener("click", (e) => {
+    if (!document.getElementById("desktop-more-wrapper")?.contains(e.target as Node)) {
+      closeDeskDrop();
+    }
+  });
+</script>

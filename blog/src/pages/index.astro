@@ -1,0 +1,266 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "../layouts/Layout.astro";
+import Header from "../components/Header.astro";
+import BottomNav from "../components/BottomNav.astro";
+import CategorySection from "../components/CategorySection.astro";
+import SearchBar from "../components/SearchBar.astro";
+import Footer from "../components/Footer.astro";
+
+import blogData from "../data/blog.json";
+
+const allPosts = await getCollection("blog");
+
+const availableYears = [
+    ...new Set(
+        allPosts.map((p) => p.data.datetime.slice(0, 4)).filter(Boolean),
+    ),
+].sort((a, b) => Number(b) - Number(a));
+
+const categorySections = blogData.categories.map((cat) => ({
+    id: cat.id,
+    title: cat.title,
+    href: cat.href,
+    filterKey: cat.filterKey,
+    articles: allPosts
+        .filter((post) => post.data.category === cat.filterKey)
+        .map((post) => ({
+            slug: post.id,
+            title: post.data.excerpt,
+            author: post.data.author.name,
+            authorType: post.data.author.type as "person" | "tool" | "robot",
+            timeAgo: post.data.timeAgo,
+            likes: post.data.likes ?? undefined,
+            image: post.data.thumbnail,
+            href: `/blog/${post.id}`,
+            year: post.data.datetime.slice(0, 4),
+        })),
+}));
+---
+
+<Layout title="yassppyBlog — Descubre las últimas novedades">
+    <Header activeNav="inicio" />
+
+    <main>
+        <!-- ── Above the fold ────────────────────────── -->
+        <section class="px-4 pt-8 pb-6 max-w-5xl mx-auto">
+            <h1
+                class="font-display font-extrabold text-[28px] md:text-5xl leading-tight text-on-surface max-w-85 md:max-w-none"
+                style="letter-spacing: -0.02em;"
+            >
+                Descubre las últimas novedades en mi blog.
+            </h1>
+        </section>
+
+        <!-- ── Search & filter row ───────────────────── -->
+        <div class="px-4 space-y-3 mb-8 max-w-5xl mx-auto">
+            <SearchBar />
+
+            <div
+                class="flex flex-wrap gap-2 pb-1"
+                role="group"
+                aria-label="Filtros"
+            >
+                <!-- ── Fecha year picker ──────────────────── -->
+                <div class="relative" id="fecha-wrapper">
+                    <button
+                        type="button"
+                        id="fecha-btn"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-pressed="false"
+                        class="sort-chip flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-medium text-on-surface-variant whitespace-nowrap"
+                    >
+                        <span id="fecha-label">Fecha</span>
+                        <svg
+                            id="fecha-chevron"
+                            class="fecha-chevron"
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.5"
+                            stroke-linecap="round"
+                            aria-hidden="true"
+                        >
+                            <polyline points="6,9 12,15 18,9"></polyline>
+                        </svg>
+                    </button>
+
+                    <div
+                        id="fecha-dropdown"
+                        class="fecha-picker"
+                        role="listbox"
+                        aria-label="Seleccionar año"
+                        data-closed
+                    >
+                        <button
+                            type="button"
+                            role="option"
+                            aria-selected="true"
+                            data-year=""
+                            class="fecha-picker-option">Todos</button
+                        >
+                        {
+                            availableYears.map((year) => (
+                                <button
+                                    type="button"
+                                    role="option"
+                                    aria-selected="false"
+                                    data-year={year}
+                                    class="fecha-picker-option"
+                                >
+                                    {year}
+                                </button>
+                            ))
+                        }
+                    </div>
+                </div>
+
+                <!-- ── Category filter chips ─────────────── -->
+                {
+                    blogData.categories.map((cat) => (
+                        <button
+                            type="button"
+                            data-filter={cat.filterKey}
+                            aria-pressed="false"
+                            class="filter-chip flex-none px-4 py-1.5 rounded-full bg-surface-container-lowest border border-on-surface text-xs font-medium text-on-surface whitespace-nowrap"
+                        >
+                            {cat.title}
+                        </button>
+                    ))
+                }
+            </div>
+        </div>
+
+        <!-- ── Category sections ─────────────────────── -->
+        <div class="px-4 max-w-5xl mx-auto">
+            {
+                categorySections.map((cat) => (
+                    <CategorySection
+                        title={cat.title}
+                        articles={cat.articles}
+                        href={cat.href}
+                        filterKey={cat.filterKey}
+                    />
+                ))
+            }
+        </div>
+
+        <p
+            id="no-results"
+            class="hidden px-4 py-16 text-center text-on-surface-variant text-sm max-w-5xl mx-auto"
+            aria-live="polite"
+        >
+            No se encontraron artículos.
+        </p>
+    </main>
+
+    <Footer />
+    <BottomNav active="inicio" />
+</Layout>
+
+<script>
+    let activeFilter: string | null = null;
+    let activeYear: string | null = null;
+
+    const searchInput = document.getElementById(
+        "search-input",
+    ) as HTMLInputElement | null;
+    const filterBtns =
+        document.querySelectorAll<HTMLButtonElement>("[data-filter]");
+    const sections = document.querySelectorAll<HTMLElement>(
+        "[data-category-key]",
+    );
+    const noResults = document.getElementById("no-results");
+    const fechaBtn = document.getElementById("fecha-btn");
+    const fechaDropdown = document.getElementById("fecha-dropdown");
+    const fechaLabel = document.getElementById("fecha-label");
+    const yearOptions =
+        document.querySelectorAll<HTMLButtonElement>("[data-year]");
+
+    function applyFilters() {
+        const q = (searchInput?.value ?? "").trim().toLowerCase();
+        let total = 0;
+        sections.forEach((section) => {
+            const key = section.dataset.categoryKey ?? "";
+            if (activeFilter && key !== activeFilter) {
+                section.style.display = "none";
+                return;
+            }
+            const items =
+                section.querySelectorAll<HTMLElement>('[role="listitem"]');
+            let visible = 0;
+            items.forEach((item) => {
+                const card = item.querySelector<HTMLElement>(
+                    "[data-search-title]",
+                );
+                const matchSearch =
+                    !q || (card?.dataset.searchTitle ?? "").includes(q);
+                const matchYear =
+                    !activeYear || (card?.dataset.year ?? "") === activeYear;
+                item.style.display = matchSearch && matchYear ? "" : "none";
+                if (matchSearch && matchYear) visible++;
+            });
+            section.style.display = visible > 0 ? "" : "none";
+            total += visible;
+        });
+        noResults?.classList.toggle("hidden", total > 0);
+    }
+
+    searchInput?.addEventListener("input", applyFilters);
+
+    filterBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const key = btn.dataset.filter!;
+            const wasActive = btn.getAttribute("aria-pressed") === "true";
+            activeFilter = wasActive ? null : key;
+            filterBtns.forEach((b) =>
+                b.setAttribute(
+                    "aria-pressed",
+                    String(!wasActive && b.dataset.filter === key),
+                ),
+            );
+            applyFilters();
+        });
+    });
+
+    function openDropdown() {
+        fechaDropdown?.removeAttribute("data-closed");
+        fechaBtn?.setAttribute("aria-expanded", "true");
+    }
+    function closeDropdown() {
+        fechaDropdown?.setAttribute("data-closed", "");
+        fechaBtn?.setAttribute("aria-expanded", "false");
+    }
+
+    fechaBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        fechaDropdown?.hasAttribute("data-closed")
+            ? openDropdown()
+            : closeDropdown();
+    });
+    document.addEventListener("click", closeDropdown);
+    fechaDropdown?.addEventListener("click", (e) => e.stopPropagation());
+
+    yearOptions.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const year = btn.dataset.year ?? "";
+            activeYear = year || null;
+            if (fechaLabel) fechaLabel.textContent = activeYear ?? "Fecha";
+            fechaBtn?.setAttribute(
+                "aria-pressed",
+                activeYear ? "true" : "false",
+            );
+            yearOptions.forEach((b) =>
+                b.setAttribute(
+                    "aria-selected",
+                    String(b.dataset.year === year),
+                ),
+            );
+            closeDropdown();
+            applyFilters();
+        });
+    });
+</script>
