@@ -1,0 +1,9 @@
+{
+  "name": "curso-astro",
+  "private": true,
+  "scripts": {
+    "dev":     "npm --prefix blog run dev",
+    "build":   "npm --prefix blog run build",
+    "preview": "npm --prefix blog run preview"
+  }
+}
